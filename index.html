@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSV→Markdown表変換｜貼るだけで表にする</title>
+<style>
+body{font-family:sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#222}
+textarea{width:100%;min-height:180px;box-sizing:border-box;padding:.75rem;font-family:monospace}
+pre{background:#f6f8fa;padding:1rem;overflow:auto;white-space:pre-wrap;word-break:break-word;min-height:3rem}
+button{padding:.5rem 1.25rem;font-size:1rem;cursor:pointer}
+label{font-weight:bold;display:block;margin-top:1.5rem}
+</style>
+</head>
+<body>
+<h1>CSV→Markdown表変換｜貼るだけで表にする</h1>
+<p>CSVテキストを貼り付けるとMarkdownの表記法に変換します。ブラウザ内だけで動作し、データは送信されません。</p>
+<label for="csv">CSVを貼る</label>
+<textarea id="csv" placeholder="名前,年齢,都市&#10;田中,30,東京&#10;佐藤,25,大阪"></textarea>
+<label for="result">変換結果（Markdown）</label>
+<pre id="result" aria-live="polite"></pre>
+<button id="copy" type="button">コピーする</button>
+<span id="status" aria-live="polite"></span>
+<script>
+function parseCSV(text){
+  const rows=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i],next=text[i+1];
+    if(quoted){
+      if(c==='"'&&next==='"'){cell+='"';i++;}
+      else if(c==='"'){quoted=false;}
+      else{cell+=c;}
+    }else if(c==='"'&&cell===''){quoted=true;}
+    else if(c===','){row.push(cell);cell='';}
+    else if(c==='\n'||c==='\r'){
+      if(c==='\r'&&next==='\n')i++;
+      row.push(cell);rows.push(row);row=[];cell='';
+    }else{cell+=c;}
+  }
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows.filter(r=>r.some(v=>v.trim()!==''));
+}
+function toMarkdown(rows){
+  if(!rows.length)return '';
+  const width=Math.max(...rows.map(r=>r.length));
+  const esc=v=>String(v??'').trim().replace(/\|/g,'\\|').replace(/\r\n|\r|\n/g,'<br>');
+  const line=r=>'| '+Array.from({length:width},(_,i)=>esc(r[i])).join(' | ')+' |';
+  return [line(rows[0]),'| '+Array(width).fill('---').join(' | ')+' |',...rows.slice(1).map(line)].join('\n');
+}
+const csv=document.getElementById('csv'),result=document.getElementById('result'),status=document.getElementById('status');
+function convert(){result.textContent=toMarkdown(parseCSV(csv.value));status.textContent='';}
+csv.addEventListener('input',convert);
+document.getElementById('copy').addEventListener('click',async()=>{
+  if(!result.textContent){status.textContent='変換結果がありません。';return;}
+  try{await navigator.clipboard.writeText(result.textContent);status.textContent='コピーしました。';}
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=result.textContent;document.body.appendChild(ta);ta.select();
+    document.execCommand('copy');ta.remove();status.textContent='コピーしました。';
+  }
+});
+convert();
+</script>
+</body>
+</html>
