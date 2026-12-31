@@ -1,2 +1,9 @@
-# csv-to-markdown-table
-CSVをMarkdown表に変換する単一HTMLツール
+# CSV→Markdown表変換｜貼るだけで表にする
+
+CSVテキストを貼り付けるとMarkdownの表記法に変換する単一HTMLツールです。ブラウザ内だけで動作し、データは送信されません。
+
+## 使い方
+
+1. CSVを貼る
+2. 変換結果をコピーする
+3. Markdown文書へ貼る
